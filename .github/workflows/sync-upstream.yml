@@ -74,6 +74,8 @@ jobs:
           cp .pstack-sync/review.json "$RUNNER_TEMP/pstack-review.json"
           node scripts/sync-pstack.mjs --continue
           npm run check:compat
+          # ci.yml 同样运行此测试，但 bot 推送不触发 CI，故在此覆盖。
+          node --test --test-name-pattern=launcher skills/statechart/scripts/test/cli.test.ts
           git reset
           git add --all --force -- skills agents LICENSE plugin.json vendor/pstack upstream.json package.json
           git diff --cached --binary --full-index > "$RUNNER_TEMP/pstack-candidate.patch"
