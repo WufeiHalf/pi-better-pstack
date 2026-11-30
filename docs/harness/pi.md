@@ -18,7 +18,7 @@ Read this contract before following any pstack skill in this session, then keep 
 ## Models
 
 - The role model names in the skill text (`fable`, `opus`, `sonnet`, `haiku`) are configured presets in `~/.pi/agent/pstack-models.md`, one per line: `fable: provider/modelId @level`. Pass the bare alias in the `model` field; the preset routes to the configured physical model and reasoning level.
-- Pass reasoning adjustments in the `thinking` field; the preset forwards the level to the physical model.
+- The preset applies its configured `@level` automatically, whatever level the parent session runs at; `thinking` is passed only to override that level for the job.
 - If a preset is not configured or the tool rejects the name, omit `model` so the child inherits the parent model, and say so in your reply.
 
 ## Tool mapping

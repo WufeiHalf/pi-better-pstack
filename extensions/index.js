@@ -58,6 +58,12 @@ function readModelSheet() {
   return presets;
 }
 
+function matchPresetLevel(presets, model) {
+  const target = String(model ?? "").toLowerCase();
+  const preset = presets.find((p) => target === p.alias || target === `${PRESET_PROVIDER}/${p.alias}`);
+  return preset?.level;
+}
+
 function registerPresets(pi, presets) {
   for (const preset of presets) {
     const { alias, provider, modelId, level } = preset;
@@ -124,14 +130,14 @@ async function fetchLatestUpstreamCommit(signal) {
   }
 }
 
-const stickyMessage = (contractAliases) => [
+const stickyMessage = (presetSummaries) => [
   "pstack-mode reminder for this run:",
   "1. The matched playbook's steps are visible as your checklist, verbatim, each done or with `skip: <reason>`.",
   "2. Code-writing steps go through the Agent tool (`subagent_type: \"poteto-agent\"`, background, explicit model" +
-    (contractAliases ? " alias" : "") + ").",
+    (presetSummaries ? " alias" : "") + ").",
   "3. You verified the result on the real artifact before reporting done.",
-  contractAliases
-    ? `Configured model presets: ${contractAliases}.`
+  presetSummaries
+    ? `Configured model presets: ${presetSummaries}.`
     : "No model presets are configured; omit model so children inherit the parent model.",
   "The full skill text and the Pi execution contract are in your system prompt.",
 ].join("\n");
@@ -144,6 +150,13 @@ export default function piPstackExtension(pi) {
   let turnCount = 0;
 
   registerPresets(pi, readModelSheet());
+
+  pi.on("tool_call", (event) => {
+    if (event.toolName !== "Agent" || typeof event.input !== "object" || event.input === null) return;
+    if (typeof event.input.thinking === "string" && event.input.thinking) return;
+    const level = matchPresetLevel(readModelSheet(), event.input.model);
+    if (level) event.input.thinking = level;
+  });
 
   const modeAvailable = () => ownsSkill(
     pi.getCommands().find((entry) => entry.name === "skill:poteto-mode"),
@@ -227,7 +240,7 @@ export default function piPstackExtension(pi) {
     const contract = readFileSync(CONTRACT_FILE, "utf8");
     const skill = readFileSync(SKILL_FILE, "utf8");
     const presets = readModelSheet();
-    const aliases = presets.map((preset) => preset.alias);
+    const aliases = presets.map((preset) => `${preset.alias} @${preset.level}`);
     event.systemPromptOptions.sections.pstack_mode = [
       "Persistent pstack mode is on. The poteto-mode skill and the Pi execution contract below govern this session's code work.",
       `This pstack package is installed at ${PACKAGE_ROOT}.`,
@@ -244,7 +257,7 @@ export default function piPstackExtension(pi) {
       return {
         message: {
           customType: "pstack-sticky",
-          content: stickyMessage(aliases.length ? aliases.join(", ") : ""),
+          content: stickyMessage(aliases.join(", ") || ""),
           display: true,
         },
       };
