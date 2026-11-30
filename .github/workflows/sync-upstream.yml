@@ -87,32 +87,24 @@ jobs:
             ${{ runner.temp }}/pstack-review.json
           if-no-files-found: error
 
-  publish-pr:
+  publish:
     needs: prepare
     if: needs.prepare.outputs.changed == 'true' && needs.prepare.outputs.validation == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pstack-candidate
           path: ${{ runner.temp }}/pstack-candidate
-      - name: Open a reviewable pull request
+      - name: Commit the validated candidate to main
         env:
-          GH_TOKEN: ${{ github.token }}
           UPSTREAM_SHA: ${{ needs.prepare.outputs.upstream_sha }}
         run: |
           set -eu
           SHORT_SHA="$(printf '%.7s' "$UPSTREAM_SHA")"
-          TITLE="chore(sync): update pstack from ${SHORT_SHA}"
-          EXISTING="$(gh pr list --state open --json title,url --jq ".[] | select(.title == \"$TITLE\") | .url")"
-          if [ -n "$EXISTING" ]; then
-            echo "Existing pull request: $EXISTING"
-            exit 0
-          fi
           git apply --index --binary "$RUNNER_TEMP/pstack-candidate/pstack-candidate.patch"
           while IFS= read -r -d '' path; do
             case "$path" in
@@ -126,27 +118,29 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          BRANCH="sync/pstack-${SHORT_SHA}-${GITHUB_RUN_ID}"
-          git switch -c "$BRANCH"
-          git commit -m "$TITLE"
-          git push origin "$BRANCH"
           {
+            echo "chore(sync): update pstack from ${SHORT_SHA}"
+            echo
             echo "Upstream pstack commit: \`$UPSTREAM_SHA\`."
             echo
-            echo "Auto-merged: the candidate passed check:compat in a read-only job."
-            echo "Rollback is git revert of this merge on main."
+            echo "Auto-committed: the candidate passed check:compat in a read-only job."
+            echo "Rollback is git revert of this commit on main."
             echo
             echo "### Upstream changes"
             jq -r '.changes[] | "- \(.status) \(if .oldPath then .oldPath + " -> " else "" end)\(.path) [\(.classification)\(if .adapted then ", adapted" else "" end)]"' "$RUNNER_TEMP/pstack-candidate/pstack-review.json"
-          } > "$RUNNER_TEMP/pstack-pr.md"
-          gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/pstack-pr.md"
-          # 全盘接受上游：验证通过即自动合并，PR 仅留审计轨迹。
-          # 回退路径：git revert 该合并提交，或重置 main 到上一个同步点。
-          gh pr merge "$BRANCH" --merge --delete-branch
+          } > "$RUNNER_TEMP/pstack-commit.md"
+          git commit -F "$RUNNER_TEMP/pstack-commit.md"
+          # 全盘接受上游：验证通过即直接提交 main，此处仅留审计轨迹。
+          # 回退路径：git revert 该提交，或重置 main 到上一个同步点。
+          git fetch origin main
+          if ! git push origin HEAD:main; then
+            echo "Push rejected: main moved since this run started (non-fast-forward); rerun the workflow to rebuild the candidate." >&2
+            exit 1
+          fi
 
   report-failure:
-    needs: prepare
-    if: always() && needs.prepare.outputs.changed == 'true' && needs.prepare.outputs.validation != 'success'
+    needs: [prepare, publish]
+    if: always() && needs.prepare.outputs.changed == 'true' && (failure() || needs.prepare.outputs.validation != 'success')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -161,6 +155,6 @@ jobs:
           TITLE="Upstream pstack sync needs review for ${SHORT_SHA}"
           EXISTING="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
           if [ -z "$EXISTING" ]; then
-            gh issue create --title "$TITLE" --body "The staged sync from \`cursor/plugins\` (\`$UPSTREAM_SHA\`) needs review or failed validation. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
+            gh issue create --title "$TITLE" --body "The staged sync from \`cursor/plugins\` (\`$UPSTREAM_SHA\`) needs review, failed validation, or failed to publish. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
           fi
           exit 1
