@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/cursor/plugins",
   "subpath": "pstack",
-  "version": "0.15.50",
-  "repoCommitSha": "43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9",
-  "pstackCommitSha": "eb55343ae3a4756eb49fee9367d1e870992414b4",
-  "pstackTreeSha": "ee608fe32cc8c846e6d265c54f0e214afeff5bfa",
+  "version": "0.15.51",
+  "repoCommitSha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+  "pstackCommitSha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+  "pstackTreeSha": "defc4895e1ba72b7192d051a9560ee9d0c6ad363",
   "npmGitignoreFiles": [
     {
       "path": ".gitignore",
