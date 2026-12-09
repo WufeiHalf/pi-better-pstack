@@ -10,6 +10,8 @@ Read this contract before following any pstack skill in this session, then keep 
 ## Delegation
 
 - The Claude Code `Task` tool is Pi's `Agent` tool.
+- A playbook step that delegates implementation goes to a subagent, except the inline case below.
+- Inline exception: write the edit in the main chat only when all three hold: the exact file and exact replacement come from evidence gathered in this run, nothing left to search or decide; the diff is at most 20 lines across at most 2 files; no new test file is needed. This overrides the playbook's Delegate step. Mark the checklist step `inline: <file>`. Any condition missing: dispatch.
 - Playbook-step code delegates and helpers use `subagent_type: "poteto-agent"` (bare name; likewise `comment-sicko`). The namespaced form `pstack:poteto-agent` does not exist on Pi.
 - Spawn in the background (`run_in_background: true`) and continue independent work; inspect the diff and results yourself before using them.
 - Fresh subagents by default, with consolidated scope. The parent owns every subagent's work.

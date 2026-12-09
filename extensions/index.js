@@ -130,11 +130,18 @@ async function fetchLatestUpstreamCommit(signal) {
   }
 }
 
+const INLINE_EXCEPTION = [
+  "2. Code-writing steps go through the Agent tool (`subagent_type: \"poteto-agent\"`, background, explicit model",
+  "   alias). This overrides the playbook's Delegate step. Inline exception, write the edit in this chat only when",
+  "   all three hold: (a) the exact file and exact replacement come from evidence gathered in this run, nothing",
+  "   left to search or decide; (b) the diff is at most 20 lines across at most 2 files; (c) no new test file",
+  "   is needed. Mark the checklist step `inline: <file>`. Any condition missing: dispatch.",
+].join("\n");
+
 const stickyMessage = (presetSummaries) => [
   "pstack-mode reminder for this run:",
   "1. The matched playbook's steps are visible as your checklist, verbatim, each done or with `skip: <reason>`.",
-  "2. Code-writing steps go through the Agent tool (`subagent_type: \"poteto-agent\"`, background, explicit model" +
-    (presetSummaries ? " alias" : "") + ").",
+  INLINE_EXCEPTION,
   "3. You verified the result on the real artifact before reporting done.",
   presetSummaries
     ? `Configured model presets: ${presetSummaries}.`
