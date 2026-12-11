@@ -38,22 +38,22 @@ test.after(() => {
   rmSync(agentDir, { recursive: true, force: true });
 });
 
-test("Agent call with bare preset alias gets the alias's configured level", () => {
+test("Agent call with bare preset alias gets the physical model and configured level", () => {
   const input = { model: "haiku" };
   onToolCall[0]({ toolName: "Agent", input });
-  assert.deepEqual(input, { model: "haiku", thinking: "low" });
+  assert.deepEqual(input, { model: "acme/haiku", thinking: "low" });
 });
 
 test("Agent call with an explicit thinking level keeps it", () => {
   const input = { model: "pstack/opus", thinking: "max" };
   onToolCall[0]({ toolName: "Agent", input });
-  assert.deepEqual(input, { model: "pstack/opus", thinking: "max" });
+  assert.deepEqual(input, { model: "acme/opus-5", thinking: "max" });
 });
 
 test("Agent call with prefixed alias and no thinking gets the alias level", () => {
   const input = { model: "pstack/opus" };
   onToolCall[0]({ toolName: "Agent", input });
-  assert.deepEqual(input, { model: "pstack/opus", thinking: "high" });
+  assert.deepEqual(input, { model: "acme/opus-5", thinking: "high" });
 });
 
 test("Agent call with a non-preset model is untouched", () => {
@@ -66,7 +66,7 @@ test("repeated tool_call on the same input does not double-apply", () => {
   const input = { model: "fable" };
   onToolCall[0]({ toolName: "Agent", input });
   onToolCall[0]({ toolName: "Agent", input });
-  assert.deepEqual(input, { model: "fable", thinking: "xhigh" });
+  assert.deepEqual(input, { model: "acme/fable-5", thinking: "xhigh" });
 });
 
 test("sticky reminder carries the inline exception and it matches the Pi contract", async () => {

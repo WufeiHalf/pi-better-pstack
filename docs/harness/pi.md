@@ -19,9 +19,9 @@ Read this contract before following any pstack skill in this session, then keep 
 
 ## Models
 
-- The role model names in the skill text (`fable`, `opus`, `sonnet`, `haiku`) are configured presets in `~/.pi/agent/pstack-models.md`, one per line: `fable: provider/modelId @level`. Pass the bare alias in the `model` field; the preset routes to the configured physical model and reasoning level.
+- The role model names in the skill text (`fable`, `opus`, `sonnet`, `haiku`) are configured presets in `~/.pi/agent/pstack-models.md`, one per line: `fable: provider/modelId @level`. Pass the bare alias in the `model` field. The `Agent` tool resolves it to the configured physical model before starting the child.
 - The preset applies its configured `@level` automatically, whatever level the parent session runs at; `thinking` is passed only to override that level for the job.
-- A `SubagentWorkflow` script's `agent()` calls never pass through the `Agent` tool, so a script that needs a preset's level passes `effort` itself.
+- In `SubagentWorkflow` scripts, pass the configured physical `provider/modelId` as `model` and the preset's level as `effort`. Workflow `agent()` calls bypass the `Agent` tool's preset resolution.
 - An agent file that pins `model:` outranks the alias you pass; a pin that does not resolve falls back to the parent silently.
 - If a preset is not configured or the tool rejects the name, omit `model` so the child inherits the parent model, and say so in your reply.
 

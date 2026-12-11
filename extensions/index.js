@@ -58,10 +58,12 @@ function readModelSheet() {
   return presets;
 }
 
-function matchPresetLevel(presets, model) {
+function findPreset(presets, model) {
   const target = String(model ?? "").toLowerCase();
-  const preset = presets.find((p) => target === p.alias || target === `${PRESET_PROVIDER}/${p.alias}`);
-  return preset?.level;
+  return presets.find(({ alias }) => {
+    const name = alias.toLowerCase();
+    return target === name || target === `${PRESET_PROVIDER}/${name}`;
+  });
 }
 
 function registerPresets(pi, presets) {
@@ -160,9 +162,12 @@ export default function piPstackExtension(pi) {
 
   pi.on("tool_call", (event) => {
     if (event.toolName !== "Agent" || typeof event.input !== "object" || event.input === null) return;
-    if (typeof event.input.thinking === "string" && event.input.thinking) return;
-    const level = matchPresetLevel(readModelSheet(), event.input.model);
-    if (level) event.input.thinking = level;
+    const preset = findPreset(readModelSheet(), event.input.model);
+    if (!preset) return;
+    event.input.model = `${preset.provider}/${preset.modelId}`;
+    if (typeof event.input.thinking !== "string" || !event.input.thinking) {
+      event.input.thinking = preset.level;
+    }
   });
 
   const modeAvailable = () => ownsSkill(
